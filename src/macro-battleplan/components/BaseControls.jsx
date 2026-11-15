@@ -9,6 +9,9 @@ import {
   MM_PER_INCH,
 } from '../config/board'
 
+// Distance filled in the first time Max Move is switched on for a base.
+const DEFAULT_MAX_MOVE_IN = 6
+
 const RECT_PRESETS = [
   { id: 'rhino', label: 'Rhino', lengthIn: 4.5, widthIn: 3 },
 ]
@@ -219,6 +222,12 @@ export function SelectionSection() {
     : (aura > 0 ? String(aura) : '6')
   const setAuraText = (value) => setAuraDraft({ pieceId: piece?.id ?? null, value })
 
+  const maxMove = piece?.maxMoveIn ?? 0
+  const [maxMoveDraft, setMaxMoveDraft] = useState({ pieceId: null, value: '' })
+  const maxMoveText = maxMoveDraft.pieceId === piece?.id
+    ? maxMoveDraft.value
+    : (maxMove > 0 ? String(maxMove) : '')
+
   if (selectedIds.length > 1) {
     return (
       <Section
@@ -252,6 +261,25 @@ export function SelectionSection() {
     const clamped = Math.min(24, Math.max(1, Math.round(value)))
     updatePiece(piece.id, { auraIn: clamped })
     setAuraText(String(clamped))
+  }
+
+  // The switch turns the limit on and off; an empty or invalid entry keeps
+  // the current distance.
+  const commitMaxMove = (raw) => {
+    const value = Number(raw)
+    const next = raw !== '' && Number.isFinite(value) && value > 0 ? value : piece.maxMoveIn
+    if (next !== piece.maxMoveIn) updatePiece(piece.id, { maxMoveIn: next })
+    setMaxMoveDraft({ pieceId: piece.id, value: String(next) })
+  }
+
+  const toggleMaxMove = () => {
+    if (piece.maxMoveEnabled) {
+      updatePiece(piece.id, { maxMoveEnabled: false })
+      return
+    }
+    const maxMoveIn = piece.maxMoveIn ?? DEFAULT_MAX_MOVE_IN
+    updatePiece(piece.id, { maxMoveEnabled: true, maxMoveIn })
+    setMaxMoveDraft({ pieceId: piece.id, value: String(maxMoveIn) })
   }
 
   return (
@@ -326,6 +354,45 @@ export function SelectionSection() {
             </Chip>
           )}
         </div>
+
+        <label
+          className="mbp-sublabel-row"
+          title="Stop this base at a set distance while Show Movement Distance is on"
+        >
+          <span className="mbp-sublabel">Max Move</span>
+          <span className={`mbp-switch ${piece.maxMoveEnabled ? 'is-on' : ''}`}>
+            <input
+              type="checkbox"
+              checked={!!piece.maxMoveEnabled}
+              onChange={toggleMaxMove}
+              aria-label="Limit max movement"
+            />
+            <span className="mbp-switch__track" aria-hidden="true">
+              <span className="mbp-switch__thumb" />
+            </span>
+          </span>
+        </label>
+        {piece.maxMoveEnabled && (
+          <div className="mbp-aura-row">
+            <input
+              type="number"
+              min={0}
+              step={0.5}
+              inputMode="decimal"
+              value={maxMoveText}
+              onChange={(event) => setMaxMoveDraft({ pieceId: piece.id, value: event.target.value })}
+              onBlur={(event) => commitMaxMove(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  commitMaxMove(event.target.value)
+                  event.target.blur()
+                }
+              }}
+              aria-label="Max movement distance in inches"
+            />
+            <span>inch</span>
+          </div>
+        )}
       </div>
     </Section>
   )

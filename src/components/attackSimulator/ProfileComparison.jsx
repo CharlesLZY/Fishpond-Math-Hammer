@@ -20,6 +20,7 @@ import { FormSelect } from '../ui'
 import DefenderUnitBuffsPanel from './DefenderUnitBuffsPanel'
 import UnitBuffsPanel from './UnitBuffsPanel'
 import { buildComparisonProfileName } from './profileSummaries'
+import { trackEvent, TELEMETRY_EVENTS } from '../../lib/telemetry'
 import {
   AttackerProfilePreview,
   DefenderProfilePreview,
@@ -154,6 +155,7 @@ export default function ProfileComparison() {
       return
     }
 
+    trackEvent(TELEMETRY_EVENTS.Comparison)
     setRunning(true)
     setError(null)
     setTimeout(() => {
@@ -172,9 +174,11 @@ export default function ProfileComparison() {
               slotNumber: selectedAttackers[index].slotNumber,
             }))
             .sort(
+              // Damage breaks ties, e.g. against a large model nobody kills.
               (left, right) =>
                 right.result.expectedKills - left.result.expectedKills ||
-                right.result.wipeProbability - left.result.wipeProbability
+                right.result.wipeProbability - left.result.wipeProbability ||
+                right.result.expectedDamage - left.result.expectedDamage
             )
         )
       } catch (comparisonError) {
@@ -431,7 +435,7 @@ export function ComparisonResults({ results }) {
                   <span className="comparison-metric-value">
                     <strong>{result.expectedKills.toFixed(2)}</strong>
                     <small>
-                      95% CI {result.expectedKillsCILow.toFixed(2)}–
+                      95% range {result.expectedKillsCILow.toFixed(2)}–
                       {result.expectedKillsCIHigh.toFixed(2)}
                     </small>
                   </span>

@@ -21,7 +21,7 @@ import {
 
 export const EXPORT_11E_SCHEMA = 'fishpond-mathhammer-battleplan-11e/v1'
 
-const HISTORY_LIMIT = 3
+const HISTORY_LIMIT = 50
 const PASTE_OFFSET_PX = 18
 const SETUP_STORAGE_KEY = 'macroBattleplan11e:setup'
 const SCOREBOARD_STORAGE_KEY = 'macroBattleplan11e:scoreboard'
@@ -136,6 +136,8 @@ export const useBoard11eStore = create((set, get) => {
     selectedIds: [],
     selectedId: null,
     showMoveDistance: false,
+    // Live distance readout for the HUD while dragging or measuring: { text, capped }.
+    liveMeasure: null,
     activeTool: 'cursor',
     drawings: [],
     drawColor: DEFAULT_DRAW_COLOR,
@@ -291,6 +293,8 @@ export const useBoard11eStore = create((set, get) => {
 
     toggleShowMoveDistance: () => set((s) => ({ showMoveDistance: !s.showMoveDistance })),
 
+    setLiveMeasure: (liveMeasure) => set({ liveMeasure }),
+
     setActiveTool: (tool) =>
       set((s) => ({
         activeTool: tool,
@@ -397,6 +401,8 @@ export const useBoard11eStore = create((set, get) => {
               ...(p.heightMm ? { heightMm: p.heightMm } : {}),
               ...(p.color ? { color: p.color } : {}),
               ...(p.auraIn ? { auraIn: p.auraIn } : {}),
+              ...(p.maxMoveIn ? { maxMoveIn: p.maxMoveIn } : {}),
+              ...(p.maxMoveEnabled ? { maxMoveEnabled: true } : {}),
             })),
           drawings: s.drawings.map((d) => ({
             kind: d.kind,
@@ -429,6 +435,8 @@ export const useBoard11eStore = create((set, get) => {
           ...(num(b.heightMm) !== null ? { heightMm: b.heightMm } : {}),
           ...(typeof b.color === 'string' ? { color: b.color } : {}),
           ...(num(b.auraIn) !== null ? { auraIn: b.auraIn } : {}),
+          ...(num(b.maxMoveIn) > 0 ? { maxMoveIn: b.maxMoveIn } : {}),
+          ...(b.maxMoveEnabled === true ? { maxMoveEnabled: true } : {}),
         }))
 
       const drawings = (Array.isArray(data.drawings) ? data.drawings : [])

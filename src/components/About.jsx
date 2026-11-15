@@ -11,8 +11,8 @@ function About() {
   const handleClearStorage = () => {
     const msg =
       'Clear ALL Fishpond Math Hammer data from this browser?\n\n' +
-      'This deletes every saved Attack Simulator Profile ' +
-      'and every saved 40K Tactical Board and scoreboard. ' +
+      'This deletes every saved Attack Simulator Profile, the 40K Tactical ' +
+      'Board setup, mission plan and scores, and your language preference. ' +
       'On-screen state is kept until you reload.'
     if (!window.confirm(msg)) return
     try {
@@ -28,7 +28,7 @@ function About() {
     <Page>
       <div className="about-container">
         <div className="fishpond-logo">
-          <img src="/the-fishpond.png" alt="The Fishpond" />
+          <img src="/the-fishpond.webp" alt="The Fishpond" width="800" height="800" />
         </div>
         
         <div className="about-main">
@@ -43,6 +43,13 @@ function About() {
               Charles
             </p>
             
+            <h3>Usage Statistics</h3>
+            <p>
+              This site collects anonymous usage statistics (which features are
+              used and how often) to help improve it. No personal information
+              or saved content is collected.
+            </p>
+
             <h3>Copyright</h3>
             <p>
               © 2025 Fishpond Math Hammer. All rights reserved.

@@ -9,15 +9,15 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "usage": "node tools/usage-dashboard/server.mjs"
   },
   "dependencies": {
-    "katex": "^0.16.27",
+    "@microsoft/applicationinsights-web": "^3.4.5",
     "konva": "^9.3.22",
     "lucide-react": "^1.14.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "react-katex": "^3.1.0",
     "react-konva": "^19.2.4",
     "react-router-dom": "^7.11.0",
     "react-select": "^5.10.2",
@@ -34,6 +34,7 @@
     "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^16.5.0",
     "vite": "^7.2.4",
+    "vite-plugin-pwa": "^2.0.0",
     "vitest": "^4.1.5"
   }
 }

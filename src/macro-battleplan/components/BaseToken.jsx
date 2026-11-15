@@ -3,6 +3,7 @@ import { Circle, Ellipse, Group, Line, Rect, Text } from 'react-konva'
 import { useBoard11eStore } from '../store/board11eStore'
 import { PX_PER_INCH, MM_PER_INCH, DEFAULT_BASE_COLOR, baseRadiusPx } from '../config/board'
 import { useGroupDragMove } from '../hooks/useGroupDragMove'
+import { onCancelInteractions } from '../hooks/interactionCancel'
 
 const mmToPx = (mm) => (mm / MM_PER_INCH) * PX_PER_INCH
 
@@ -23,10 +24,18 @@ export function BaseToken({ piece }) {
   const selected = useBoard11eStore((s) => s.selectedIds.includes(piece.id))
   const selectedIds = useBoard11eStore((s) => s.selectedIds)
   const showMoveDistance = useBoard11eStore((s) => s.showMoveDistance)
+  const setLiveMeasure = useBoard11eStore((s) => s.setLiveMeasure)
+  const maxMovePx =
+    showMoveDistance && piece.maxMoveEnabled && piece.maxMoveIn
+      ? piece.maxMoveIn * PX_PER_INCH
+      : null
 
   const dragStartRef = useRef(null)
+  const cancelledRef = useRef(false)
+  const stopCancelRef = useRef(null)
   const [dragPos, setDragPos] = useState(null)
-  const { onGroupDragStart, onGroupDragMove, onGroupDragEnd } = useGroupDragMove({
+  const [dragStart, setDragStart] = useState(null)
+  const { onGroupDragStart, onGroupDragMove, onGroupDragEnd, onGroupDragCancel } = useGroupDragMove({
     pieceId: piece.id,
     selected,
     selectedIds,
@@ -46,15 +55,12 @@ export function BaseToken({ piece }) {
 
   const showDistance =
     showMoveDistance &&
-    dragStartRef.current !== null &&
+    dragStart !== null &&
     dragPos !== null &&
-    (dragPos.x !== dragStartRef.current.x || dragPos.y !== dragStartRef.current.y)
+    (dragPos.x !== dragStart.x || dragPos.y !== dragStart.y)
 
   const distancePx = showDistance
-    ? Math.hypot(
-        dragPos.x - dragStartRef.current.x,
-        dragPos.y - dragStartRef.current.y,
-      )
+    ? Math.hypot(dragPos.x - dragStart.x, dragPos.y - dragStart.y)
     : 0
   const distanceIn = distancePx / PX_PER_INCH
 
@@ -71,18 +77,54 @@ export function BaseToken({ piece }) {
         onTouchStart={handleSelect}
         onDragStart={(e) => {
           dragStartRef.current = { x: piece.x, y: piece.y }
+          setDragStart(dragStartRef.current)
           setDragPos({ x: piece.x, y: piece.y })
           onGroupDragStart(e)
+          // A second finger turns the drag into a pinch: put everything back.
+          const node = e.target
+          const start = dragStartRef.current
+          stopCancelRef.current = onCancelInteractions(() => {
+            cancelledRef.current = true
+            onGroupDragCancel(node, start)
+            node.stopDrag()
+          })
         }}
         onDragMove={(e) => {
+          const start = dragStartRef.current
+          if (maxMovePx && start) {
+            // Pin the base to the edge of its move range so a finger over the
+            // label can't overshoot it.
+            const dx = e.target.x() - start.x
+            const dy = e.target.y() - start.y
+            const dist = Math.hypot(dx, dy)
+            if (dist > maxMovePx) {
+              const k = maxMovePx / dist
+              e.target.position({ x: start.x + dx * k, y: start.y + dy * k })
+            }
+          }
           setDragPos({ x: e.target.x(), y: e.target.y() })
+          if (showMoveDistance && start) {
+            const movedIn = Math.hypot(e.target.x() - start.x, e.target.y() - start.y) / PX_PER_INCH
+            setLiveMeasure({
+              text: `Move ${movedIn.toFixed(2)}″${maxMovePx ? ` / ${piece.maxMoveIn}″` : ''}`,
+              capped: !!maxMovePx && movedIn >= piece.maxMoveIn - 0.005,
+            })
+          }
           onGroupDragMove(e)
         }}
         onDragEnd={(e) => {
           const start = dragStartRef.current
           dragStartRef.current = null
+          setDragStart(null)
           setDragPos(null)
+          setLiveMeasure(null)
+          stopCancelRef.current?.()
+          stopCancelRef.current = null
           onGroupDragEnd()
+          if (cancelledRef.current) {
+            cancelledRef.current = false
+            return
+          }
           const newX = e.target.x()
           const newY = e.target.y()
           if (selected && selectedIds.length > 1 && start) {
@@ -170,8 +212,8 @@ export function BaseToken({ piece }) {
         <Group listening={false}>
           <Line
             points={[
-              dragStartRef.current.x,
-              dragStartRef.current.y,
+              dragStart.x,
+              dragStart.y,
               dragPos.x,
               dragPos.y,
             ]}
@@ -180,15 +222,15 @@ export function BaseToken({ piece }) {
             dash={[6, 4]}
           />
           <Circle
-            x={dragStartRef.current.x}
-            y={dragStartRef.current.y}
+            x={dragStart.x}
+            y={dragStart.y}
             radius={3}
             fill="#fbbf24"
           />
           <Text
-            x={(dragStartRef.current.x + dragPos.x) / 2 + 6}
-            y={(dragStartRef.current.y + dragPos.y) / 2 - 14}
-            text={`${distanceIn.toFixed(2)}″`}
+            x={(dragStart.x + dragPos.x) / 2 + 6}
+            y={(dragStart.y + dragPos.y) / 2 - 14}
+            text={`${distanceIn.toFixed(2)}″${maxMovePx ? ` / ${piece.maxMoveIn}″` : ''}`}
             fontSize={13}
             fontStyle="600"
             fill="#fbbf24"
