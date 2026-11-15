@@ -12,6 +12,24 @@ dist
 dist-ssr
 *.local
 
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+
+# Python virtual environments and coverage
+.venv/
+venv/
+env/
+.coverage
+.coverage.*
+htmlcov/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
